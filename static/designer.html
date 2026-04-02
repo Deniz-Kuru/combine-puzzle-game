@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Level Designer</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body>
+    <header class="topbar">
+        <h1>Level Designer</h1>
+        <nav class="links">
+            <a class="button" href="/">Back To Game</a>
+            <a class="button" href="/dev">Dev Page</a>
+        </nav>
+    </header>
+
+    <main class="layout">
+        <aside class="panel">
+            <h2>Level Setup</h2>
+            <div class="panel section-card">
+                <h3 class="section-title">Existing Levels</h3>
+                <label for="existingLevelSelect">Load Existing Level</label>
+                <select id="existingLevelSelect"></select>
+                <div class="action-row">
+                    <button id="loadLevelBtn">Load Level</button>
+                    <button id="newLevelBtn">New Level</button>
+                    <button id="deleteLevelBtn">Delete Level</button>
+                </div>
+            </div>
+
+            <label for="levelName">Level Name</label>
+            <input id="levelName" placeholder="Ex: Spider Math" />
+
+            <label for="goalItemSelect">Goal End Word</label>
+            <select id="goalItemSelect"></select>
+
+            <label for="timerSeconds">Timer (seconds)</label>
+            <input id="timerSeconds" type="number" value="120" min="10" max="3600" />
+
+            <button id="resetGoalBtn">Reset Board To Goal</button>
+            <button id="saveLevelBtn">Save Level From Current Board</button>
+            <p id="saveStatus" class="status"></p>
+
+            <h3>How This Works</h3>
+            <p>1. Board starts with only the goal token.</p>
+            <p>2. Right-click token to split into constructors.</p>
+            <p>3. Drag overlap to recombine tokens.</p>
+            <p>4. If combo has no recipe, define it in popup instantly.</p>
+            <p>5. Save uses current board tokens as level start inventory.</p>
+        </aside>
+
+        <section class="panel board-wrap">
+            <div class="hud">
+                <span class="badge">Goal: <strong id="goalLabel">-</strong></span>
+                <span class="badge">Tokens: <strong id="tokenCountLabel">0</strong></span>
+                <span id="designerStatus" class="status"></span>
+            </div>
+            <div id="board"></div>
+        </section>
+    </main>
+
+    <div id="splitChoiceModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h3>Choose Deconstruction Recipe</h3>
+            <p>Select which constructor pair to use for this split.</p>
+            <div id="splitChoiceList" class="modal-recipes"></div>
+            <div class="modal-actions">
+                <button id="splitChoiceCancelBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="defineRecipeModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h3>No Recipe Found</h3>
+            <p id="defineRecipePairLabel"></p>
+            <label for="defineRecipeOutputName">Output Item Name</label>
+            <input id="defineRecipeOutputName" placeholder="New or existing item name" />
+            <p id="defineRecipeStatus" class="status"></p>
+            <div class="modal-actions">
+                <button id="defineRecipeCreateBtn">Create Recipe And Merge</button>
+                <button id="defineRecipeUnrelatedBtn">Mark Unrelated</button>
+                <button id="defineRecipeCancelBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="defineReverseModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h3>Define Constructors</h3>
+            <p id="defineReverseTargetLabel"></p>
+            <p>Provide two item names that should combine into this token.</p>
+            <label for="defineReverseLeftName">Left Constructor Name</label>
+            <input id="defineReverseLeftName" placeholder="Ex: crater" />
+            <label for="defineReverseRightName">Right Constructor Name</label>
+            <input id="defineReverseRightName" placeholder="Ex: swiss" />
+            <p id="defineReverseStatus" class="status"></p>
+            <div class="modal-actions">
+                <button id="defineReverseCreateBtn">Create Reverse Recipe</button>
+                <button id="defineReverseCancelBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/static/designer.js"></script>
+</body>
+
+</html>

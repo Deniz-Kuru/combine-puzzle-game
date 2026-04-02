@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dev Console</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body>
+    <header class="topbar">
+        <h1>Dev Console</h1>
+        <nav class="links">
+            <a class="button" href="/">Back To Game</a>
+            <a class="button" href="/designer">Level Designer</a>
+        </nav>
+    </header>
+
+    <main class="panel page-shell">
+        <div class="tabs">
+            <button id="tabItems" class="tab active">Items</button>
+            <button id="tabRecipes" class="tab">Recipes</button>
+            <button id="tabUnresolved" class="tab">Unresolved Combos</button>
+            <button id="tabUnrelated" class="tab">Unrelated Pairs</button>
+            <button id="tabPackage" class="tab">Import/Export</button>
+        </div>
+
+        <section id="itemsSection">
+            <h2>Items</h2>
+            <div class="panel section-card">
+                <h3 class="section-title">Add New Item</h3>
+                <input id="newItemName" placeholder="Item name" />
+                <button id="createItemBtn">Create Item</button>
+                <p id="createItemStatus" class="status"></p>
+            </div>
+            <input id="itemSearch" placeholder="Search items" />
+            <div class="toolbar-row">
+                <label for="itemsSort">Sort</label>
+                <select id="itemsSort" class="select-compact select-items-sort">
+                    <option value="name_asc">Name A-Z</option>
+                    <option value="name_desc">Name Z-A</option>
+                    <option value="id_asc">ID Asc</option>
+                    <option value="id_desc">ID Desc</option>
+                </select>
+            </div>
+            <div class="toolbar-row">
+                <button id="itemsPrevBtn">Prev</button>
+                <button id="itemsNextBtn">Next</button>
+                <span id="itemsPageInfo"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="itemsBody"></tbody>
+            </table>
+        </section>
+
+        <section id="recipesSection" class="hidden">
+            <h2>Recipes</h2>
+            <div class="panel section-card">
+                <h3 class="section-title">Add New Recipe</h3>
+                <label for="recipeLeftName">Left Item Name</label>
+                <input id="recipeLeftName" placeholder="Spider" />
+                <label for="recipeRightName">Right Item Name</label>
+                <input id="recipeRightName" placeholder="8 Ball" />
+                <label for="recipeOutputName">Output Item Name</label>
+                <input id="recipeOutputName" placeholder="8" />
+                <button id="createRecipeBtn">Create Recipe</button>
+                <p id="createRecipeStatus" class="status"></p>
+            </div>
+            <input id="recipeSearch" placeholder="Search by ingredient or output" />
+            <div class="toolbar-row">
+                <label for="recipesSort">Sort</label>
+                <select id="recipesSort" class="select-compact select-recipes-sort">
+                    <option value="id_asc">ID Asc</option>
+                    <option value="id_desc">ID Desc</option>
+                    <option value="created_desc">Newest Created</option>
+                    <option value="created_asc">Oldest Created</option>
+                </select>
+            </div>
+            <div class="toolbar-row">
+                <button id="recipesPrevBtn">Prev</button>
+                <button id="recipesNextBtn">Next</button>
+                <span id="recipesPageInfo"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Left</th>
+                        <th>Right</th>
+                        <th>Output</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="recipesBody"></tbody>
+            </table>
+        </section>
+
+        <section id="unresolvedSection" class="hidden">
+            <h2>Unresolved Combinations</h2>
+            <input id="unresolvedSearch" placeholder="Search unresolved pairs" />
+            <div class="toolbar-row">
+                <label for="unresolvedSort">Sort</label>
+                <select id="unresolvedSort" class="select-compact select-wide-sort">
+                    <option value="most_seen">Most Seen First</option>
+                    <option value="newest_seen">Newest Attempt First</option>
+                    <option value="alpha_asc">Pair A-Z</option>
+                    <option value="alpha_desc">Pair Z-A</option>
+                    <option value="least_seen">Least Seen First</option>
+                    <option value="oldest_seen">Oldest Attempt First</option>
+                </select>
+            </div>
+            <div class="toolbar-row">
+                <button id="unresolvedPrevBtn">Prev</button>
+                <button id="unresolvedNextBtn">Next</button>
+                <span id="unresolvedPageInfo"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Pair</th>
+                        <th>Seen</th>
+                        <th>Resolve</th>
+                    </tr>
+                </thead>
+                <tbody id="unresolvedBody"></tbody>
+            </table>
+        </section>
+
+        <section id="unrelatedSection" class="hidden">
+            <h2>Unrelated Pairs</h2>
+            <input id="unrelatedSearch" placeholder="Search unrelated pairs" />
+            <div class="toolbar-row">
+                <label for="unrelatedSort">Sort</label>
+                <select id="unrelatedSort" class="select-compact select-wide-sort">
+                    <option value="created_desc">Newest Label First</option>
+                    <option value="created_asc">Oldest Label First</option>
+                    <option value="alpha_asc">Pair A-Z</option>
+                    <option value="alpha_desc">Pair Z-A</option>
+                </select>
+            </div>
+            <div class="toolbar-row">
+                <button id="unrelatedPrevBtn">Prev</button>
+                <button id="unrelatedNextBtn">Next</button>
+                <span id="unrelatedPageInfo"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Pair</th>
+                        <th>Note</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="unrelatedBody"></tbody>
+            </table>
+        </section>
+
+        <section id="packageSection" class="hidden">
+            <h2>JSON Package Import/Export</h2>
+            <p>Use JSON packages to share and merge design data across machines.</p>
+
+            <div class="panel section-card">
+                <h3 class="section-title">Export</h3>
+                <div class="checkbox-group">
+                    <label class="checkbox-inline"><input id="exportItemsChk" type="checkbox" checked />Items</label>
+                    <label class="checkbox-inline"><input id="exportRecipesChk" type="checkbox"
+                            checked />Recipes</label>
+                    <label class="checkbox-inline"><input id="exportLevelsChk" type="checkbox" checked />Levels</label>
+                </div>
+                <div class="action-row">
+                    <button id="exportPackageBtn">Export To Text Area</button>
+                    <button id="downloadPackageBtn">Download JSON</button>
+                </div>
+            </div>
+
+            <div class="panel section-card">
+                <h3 class="section-title">Import</h3>
+                <p>Paste a package JSON containing any subset of: items, recipes, levels.</p>
+                <button id="importPackageBtn">Import JSON</button>
+            </div>
+
+            <textarea id="packageJsonText" class="package-textarea"></textarea>
+            <p id="packageStatus" class="status"></p>
+        </section>
+    </main>
+
+    <div id="itemDeleteModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h3 id="itemDeleteTitle">Delete Item</h3>
+            <p id="itemDeleteSummary"></p>
+            <p id="itemDeleteBlockers" class="status bad"></p>
+            <div id="itemDeleteRecipes" class="modal-recipes"></div>
+            <div class="modal-actions">
+                <button id="itemDeleteCancelBtn">Cancel</button>
+                <button id="itemDeleteConfirmBtn">Delete Item And Recipes</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="itemResolveModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h3 id="itemResolveTitle">Item Not Found</h3>
+            <p id="itemResolveSummary"></p>
+            <div id="itemResolveSuggestions" class="modal-recipes"></div>
+            <div class="modal-actions">
+                <button id="itemResolveCreateBtn">Create This Item</button>
+                <button id="itemResolveEditBtn">I Will Edit The Name</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/static/dev.js"></script>
+</body>
+
+</html>

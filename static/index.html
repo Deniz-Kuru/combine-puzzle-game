@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Combine Puzzle Game</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body>
+    <header class="topbar">
+        <h1>Combine Puzzle Game</h1>
+        <nav class="links">
+            <a class="button" href="/dev">Dev Page</a>
+            <a class="button" href="/designer">Level Designer</a>
+        </nav>
+    </header>
+
+    <main class="layout">
+        <aside class="panel">
+            <h2>Level Selector</h2>
+            <p>Pick a level, then reduce all items to the target end word.</p>
+            <div id="levels" class="level-list"></div>
+        </aside>
+
+        <section class="panel board-wrap">
+            <div class="hud">
+                <span class="badge">Goal: <strong id="goalLabel">-</strong></span>
+                <span class="badge">Time: <strong id="timerLabel">--</strong></span>
+                <span class="badge">Tokens: <strong id="tokenCountLabel">0</strong></span>
+                <span id="statusLabel" class="status"></span>
+            </div>
+            <div id="board"></div>
+        </section>
+    </main>
+
+    <script type="module" src="/static/game.js"></script>
+</body>
+
+</html>
