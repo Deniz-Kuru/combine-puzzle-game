@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
@@ -11,9 +12,16 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-ROOT = Path(__file__).resolve().parent.parent
-STATIC_DIR = ROOT / "static"
-DB_PATH = ROOT / "game.db"
+if getattr(sys, "frozen", False):
+    BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS"))
+    RUNTIME_ROOT = Path(sys.executable).resolve().parent
+else:
+    BUNDLE_ROOT = Path(__file__).resolve().parent.parent
+    RUNTIME_ROOT = BUNDLE_ROOT
+
+ROOT = BUNDLE_ROOT
+STATIC_DIR = BUNDLE_ROOT / "static"
+DB_PATH = RUNTIME_ROOT / "game.db"
 
 app = FastAPI(title="Combine Puzzle Game")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

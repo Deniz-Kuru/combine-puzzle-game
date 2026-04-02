@@ -40,6 +40,31 @@ uvicorn backend.app:app --reload
 - Dev page: `http://127.0.0.1:8000/dev`
 - Level designer: `http://127.0.0.1:8000/designer`
 
+## Build Standalone Windows EXE
+
+You can build a self-contained executable with PyInstaller so friends can run it without installing Python.
+
+1. Install build dependency:
+
+```bash
+pip install pyinstaller
+```
+
+1. Build the executable:
+
+```bash
+pyinstaller --noconfirm --onefile --name CombinePuzzleGame --add-data "static;static" launcher.py
+```
+
+1. Send your friends:
+
+- `dist/CombinePuzzleGame.exe`
+
+Notes:
+
+- On first run, the app creates/uses `game.db` next to the executable.
+- The executable automatically opens the game in the default browser.
+
 ## Data Model (Initial)
 
 - `items`: Canonical item dictionary.
