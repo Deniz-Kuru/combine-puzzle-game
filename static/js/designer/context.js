@@ -2,10 +2,12 @@ import { api } from "../shared/api.js";
 
 export function createDesignerContext() {
     const dom = {
+        levelSearch: document.getElementById("levelSearch"),
         existingLevelSelect: document.getElementById("existingLevelSelect"),
         loadLevelBtn: document.getElementById("loadLevelBtn"),
         newLevelBtn: document.getElementById("newLevelBtn"),
         deleteLevelBtn: document.getElementById("deleteLevelBtn"),
+        goalItemSearch: document.getElementById("goalItemSearch"),
         goalItemSelect: document.getElementById("goalItemSelect"),
         levelName: document.getElementById("levelName"),
         timerSeconds: document.getElementById("timerSeconds"),

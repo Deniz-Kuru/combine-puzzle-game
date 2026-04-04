@@ -1,12 +1,41 @@
 import { api } from "../shared/api.js";
 import { rand } from "../shared/math.js";
+import { CommonSearchBar, normalizeSearchText } from "../shared/searchbar.js";
 import { getGameDom, setStatus } from "./dom.js";
 import { createBoardEngine } from "./board.js";
 import { createGameState } from "./state.js";
 
+const WORD_SPLIT_REGEX = /[^a-z0-9]+/;
+
+function hasWordPrefixMatch(query, candidate) {
+    const normalizedQuery = normalizeSearchText(query);
+    const normalizedCandidate = normalizeSearchText(candidate);
+
+    if (!normalizedQuery) {
+        return true;
+    }
+
+    if (!normalizedCandidate) {
+        return false;
+    }
+
+    if (normalizedCandidate.startsWith(normalizedQuery)) {
+        return true;
+    }
+
+    return normalizedCandidate
+        .split(WORD_SPLIT_REGEX)
+        .filter(Boolean)
+        .some((word) => word.startsWith(normalizedQuery));
+}
+
 export function initGame() {
     const dom = getGameDom();
     const state = createGameState();
+
+    function levelMatchesQuery(level, query) {
+        return [level.name, level.goal_name, `level ${level.id}`].some((candidate) => hasWordPrefixMatch(query, candidate));
+    }
 
     function evaluateWinLose(timeUp = false) {
         if (!state.activeLevel) {
@@ -66,11 +95,23 @@ export function initGame() {
         startTimer(level.timer_seconds);
     }
 
-    async function renderLevels() {
-        const levels = await api("/api/levels");
+    function renderLevelCards() {
+        const query = state.levelSearchQuery;
+        const levelsToRender = query
+            ? state.levels.filter((level) => levelMatchesQuery(level, query))
+            : state.levels;
+
         dom.levelsEl.innerHTML = "";
 
-        for (const level of levels) {
+        if (!levelsToRender.length) {
+            const empty = document.createElement("div");
+            empty.className = "level-item";
+            empty.textContent = "No levels match this search.";
+            dom.levelsEl.appendChild(empty);
+            return;
+        }
+
+        for (const level of levelsToRender) {
             const card = document.createElement("div");
             card.className = "level-item";
             card.innerHTML = `
@@ -87,9 +128,34 @@ export function initGame() {
             card.appendChild(startBtn);
             dom.levelsEl.appendChild(card);
         }
+    }
 
-        if (levels.length > 0) {
-            loadLevel(levels[0].id);
+    if (dom.levelSearch) {
+        new CommonSearchBar({
+            input: dom.levelSearch,
+            searchSubject: "levels",
+            onQueryChange: async (query) => {
+                state.levelSearchQuery = query;
+                renderLevelCards();
+            },
+            getResults: () => state.levels,
+            getSearchText: (level) => [level.name, level.goal_name, `level ${level.id}`],
+            renderResult: (level) => `${level.name} — Goal: ${level.goal_name}`,
+            onSelect: async (level) => {
+                dom.levelSearch.value = level.name;
+                state.levelSearchQuery = normalizeSearchText(level.name);
+                renderLevelCards();
+                await loadLevel(level.id);
+            },
+        });
+    }
+
+    async function renderLevels() {
+        state.levels = await api("/api/levels");
+        renderLevelCards();
+
+        if (state.levels.length > 0) {
+            await loadLevel(state.levels[0].id);
         }
     }
 

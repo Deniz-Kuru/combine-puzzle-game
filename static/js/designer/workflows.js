@@ -23,6 +23,9 @@ export function createDesignerWorkflows(ctx, board) {
         const goalId = Number(dom.goalItemSelect.value);
         const goalName = getItemName(goalId);
         dom.goalLabel.textContent = goalName;
+        if (dom.goalItemSearch) {
+            dom.goalItemSearch.value = goalName.toLowerCase();
+        }
         board.clearBoard();
         board.createToken(goalId, goalName, 140, 120);
         setDesignerStatus("Board reset with goal token.", "");
@@ -150,8 +153,14 @@ export function createDesignerWorkflows(ctx, board) {
             const level = await api(`/api/levels/${levelId}`);
             setCurrentLevel(level.id);
             dom.levelName.value = level.name;
+            if (dom.levelSearch) {
+                dom.levelSearch.value = level.name.toLowerCase();
+            }
             dom.goalItemSelect.value = String(level.goal_item_id);
             dom.goalLabel.textContent = level.goal_name;
+            if (dom.goalItemSearch) {
+                dom.goalItemSearch.value = level.goal_name.toLowerCase();
+            }
             dom.timerSeconds.value = String(level.timer_seconds);
             placeStartItems(level.start_items);
             dom.saveStatus.textContent = `Loaded level #${level.id}`;
@@ -165,6 +174,9 @@ export function createDesignerWorkflows(ctx, board) {
     function startNewLevel() {
         setCurrentLevel(null);
         dom.levelName.value = "";
+        if (dom.levelSearch) {
+            dom.levelSearch.value = "";
+        }
         dom.timerSeconds.value = "120";
         loadGoalToken();
         dom.saveStatus.textContent = "New level draft ready.";

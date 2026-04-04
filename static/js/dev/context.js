@@ -83,6 +83,7 @@ export function createDevContext() {
         recipes: { offset: 0, total: 0, q: "", sort: "id_asc", rows: [] },
         unresolved: { offset: 0, total: 0, q: "", sort: "most_seen", rows: [] },
         unrelated: { offset: 0, total: 0, q: "", sort: "created_desc", rows: [] },
+        itemCatalog: [],
         editingItemId: null,
         editingRecipeId: null,
         pendingDeleteItemId: null,
@@ -290,6 +291,11 @@ export function createDevContext() {
         });
     }
 
+    async function refreshItemCatalog() {
+        state.itemCatalog = await api("/api/items");
+        return state.itemCatalog;
+    }
+
     function hookPager(sectionKey, loadFn, prevBtn, nextBtn) {
         prevBtn.addEventListener("click", async () => {
             state[sectionKey].offset = Math.max(0, state[sectionKey].offset - PAGE_SIZE);
@@ -316,6 +322,7 @@ export function createDevContext() {
         importPackage,
         closeItemResolveModal,
         resolveItemIdSmart,
+        refreshItemCatalog,
         hookPager,
     };
 }

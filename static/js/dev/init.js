@@ -1,3 +1,4 @@
+import { CommonSearchBar } from "../shared/searchbar.js";
 import { createDevContext } from "./context.js";
 import { attachSectionActions } from "./sections.js";
 
@@ -14,29 +15,81 @@ export function initDev() {
     dom.tabUnrelated.addEventListener("click", () => ctx.useTab("unrelated"));
     dom.tabPackage.addEventListener("click", () => ctx.useTab("package"));
 
-    dom.itemSearch.addEventListener("input", async () => {
-        state.items.q = dom.itemSearch.value.trim();
-        state.items.offset = 0;
-        await ctx.actions.loadItems();
+    function bindSearchBar({ input, sectionState, loadFn, getResults, getSearchText, renderResult, searchSubject }) {
+        return new CommonSearchBar({
+            input,
+            searchSubject,
+            onQueryChange: async (query) => {
+                sectionState.q = query;
+                sectionState.offset = 0;
+                await loadFn();
+            },
+            getResults,
+            getSearchText,
+            renderResult,
+        });
+    }
+
+    bindSearchBar({
+        input: dom.itemSearch,
+        sectionState: state.items,
+        loadFn: ctx.actions.loadItems,
+        getResults: () => state.items.rows,
+        getSearchText: (item) => item.name,
+        renderResult: (item) => item.name,
+        searchSubject: "items",
     });
 
-    dom.recipeSearch.addEventListener("input", async () => {
-        state.recipes.q = dom.recipeSearch.value.trim();
-        state.recipes.offset = 0;
-        await ctx.actions.loadRecipes();
+    bindSearchBar({
+        input: dom.recipeSearch,
+        sectionState: state.recipes,
+        loadFn: ctx.actions.loadRecipes,
+        getResults: () => state.recipes.rows,
+        getSearchText: (row) => [row.input_a_name, row.input_b_name, row.output_name],
+        renderResult: (row) => `${row.input_a_name} + ${row.input_b_name} → ${row.output_name}`,
+        searchSubject: "recipes",
     });
 
-    dom.unresolvedSearch.addEventListener("input", async () => {
-        state.unresolved.q = dom.unresolvedSearch.value.trim();
-        state.unresolved.offset = 0;
-        await ctx.actions.loadUnresolved();
+    bindSearchBar({
+        input: dom.unresolvedSearch,
+        sectionState: state.unresolved,
+        loadFn: ctx.actions.loadUnresolved,
+        getResults: () => state.unresolved.rows,
+        getSearchText: (row) => [row.input_a_name, row.input_b_name],
+        renderResult: (row) => `${row.input_a_name} + ${row.input_b_name}`,
+        searchSubject: "unresolved pairs",
     });
 
-    dom.unrelatedSearch.addEventListener("input", async () => {
-        state.unrelated.q = dom.unrelatedSearch.value.trim();
-        state.unrelated.offset = 0;
-        await ctx.actions.loadUnrelated();
+    bindSearchBar({
+        input: dom.unrelatedSearch,
+        sectionState: state.unrelated,
+        loadFn: ctx.actions.loadUnrelated,
+        getResults: () => state.unrelated.rows,
+        getSearchText: (row) => [row.input_a_name, row.input_b_name],
+        renderResult: (row) => `${row.input_a_name} + ${row.input_b_name}`,
+        searchSubject: "unrelated pairs",
     });
+
+    function bindItemPickerSearch(input) {
+        return new CommonSearchBar({
+            input,
+            searchSubject: "items",
+            onQueryChange: async () => {
+                await ctx.refreshItemCatalog();
+            },
+            getResults: () => state.itemCatalog,
+            getSearchText: (item) => item.name,
+            renderResult: (item) => item.name,
+            onSelect: async (item) => {
+                input.value = item.name;
+            },
+        });
+    }
+
+    bindItemPickerSearch(dom.recipeLeftName);
+    bindItemPickerSearch(dom.recipeRightName);
+    bindItemPickerSearch(dom.recipeOutputName);
+    void ctx.refreshItemCatalog();
 
     dom.itemsSort.addEventListener("change", async () => {
         state.items.sort = dom.itemsSort.value;

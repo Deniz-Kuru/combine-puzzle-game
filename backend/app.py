@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import sys
 from difflib import SequenceMatcher
@@ -107,6 +108,35 @@ def normalize_name(name: str) -> str:
     return name.strip()
 
 
+def normalize_search_text(value: str) -> str:
+    return " ".join(normalize_name(value).lower().split())
+
+
+def split_search_words(value: str) -> list[str]:
+    return [part for part in re.split(r"[^a-z0-9]+", value) if part]
+
+
+def prefix_match_rank(search: str, candidate: str | None) -> int | None:
+    normalized_candidate = normalize_search_text(candidate or "")
+    if not search or not normalized_candidate:
+        return 0 if not search else None
+
+    if normalized_candidate.startswith(search):
+        return 0
+
+    for index, word in enumerate(split_search_words(normalized_candidate), start=1):
+        if word.startswith(search):
+            return index
+
+    return None
+
+
+def matches_search(search: str, *candidates: str | None) -> bool:
+    if not search:
+        return True
+    return any(prefix_match_rank(search, candidate) is not None for candidate in candidates)
+
+
 def get_pagination(limit: int, offset: int) -> tuple[int, int]:
     safe_limit = max(1, min(limit, 200))
     safe_offset = max(0, offset)
@@ -121,26 +151,30 @@ def get_item_id_by_name_ci(conn: sqlite3.Connection, name: str) -> int | None:
     return row["id"] if row else None
 
 
-def get_item_suggestions(conn: sqlite3.Connection, name: str, limit: int = 5) -> list[dict[str, Any]]:
-    search = normalize_name(name).lower()
+def get_item_suggestions(conn: sqlite3.Connection, name: str, limit: int = 6) -> list[dict[str, Any]]:
+    search = normalize_search_text(name)
+    if not search:
+        return []
+
     rows = conn.execute("SELECT id, name FROM items").fetchall()
-    scored: list[tuple[float, int, str]] = []
+    scored: list[tuple[int, float, str, int, str, float]] = []
 
     for row in rows:
         candidate = row["name"]
-        candidate_lower = candidate.lower()
-        score = SequenceMatcher(None, search, candidate_lower).ratio()
+        rank = prefix_match_rank(search, candidate)
+        if rank is None:
+            continue
 
-        if search and candidate_lower.startswith(search):
-            score += 0.3
-        elif search and search in candidate_lower:
-            score += 0.2
+        similarity = SequenceMatcher(
+            None, search, normalize_search_text(candidate)).ratio()
+        scored.append((rank, -similarity, candidate.lower(),
+                      row["id"], candidate, similarity))
 
-        if score >= 0.45:
-            scored.append((score, row["id"], candidate))
-
-    scored.sort(key=lambda x: (-x[0], x[2]))
-    return [{"id": item_id, "name": item_name, "score": round(score, 3)} for score, item_id, item_name in scored[:limit]]
+    scored.sort()
+    return [
+        {"id": item_id, "name": item_name, "score": round(score, 3)}
+        for _rank, _neg_similarity, _alpha, item_id, item_name, score in scored[:limit]
+    ]
 
 
 def resolve_items_sort(sort: str) -> str:
@@ -699,20 +733,8 @@ def list_unresolved(
     sort: str = Query(default="most_seen"),
 ) -> dict[str, Any]:
     safe_limit, safe_offset = get_pagination(limit, offset)
-    search = normalize_name(q).lower()
-    like_term = f"%{search}%"
+    search = normalize_search_text(q)
     order_clause = resolve_unresolved_sort(sort)
-
-    count_query = """
-        SELECT COUNT(*) AS c
-        FROM items a
-        JOIN items b ON a.id < b.id
-        LEFT JOIN recipes r ON r.input_a_id = a.id AND r.input_b_id = b.id
-        LEFT JOIN unrelated_pairs u ON u.input_a_id = a.id AND u.input_b_id = b.id
-        WHERE r.id IS NULL
-          AND u.id IS NULL
-          AND (? = '' OR LOWER(a.name) LIKE ? OR LOWER(b.name) LIKE ?)
-    """
 
     rows_query = f"""
         SELECT
@@ -729,19 +751,20 @@ def list_unresolved(
         LEFT JOIN unresolved_combos uc ON uc.input_a_id = a.id AND uc.input_b_id = b.id
         WHERE r.id IS NULL
           AND u.id IS NULL
-          AND (? = '' OR LOWER(a.name) LIKE ? OR LOWER(b.name) LIKE ?)
-                ORDER BY {order_clause}
-        LIMIT ? OFFSET ?
-        """
+        ORDER BY {order_clause}
+    """
 
     with get_conn() as conn:
-        total = conn.execute(
-            count_query, (search, like_term, like_term)).fetchone()["c"]
-        rows = conn.execute(rows_query, (search, like_term,
-                            like_term, safe_limit, safe_offset)).fetchall()
+        all_rows = [dict(row) for row in conn.execute(rows_query).fetchall()]
+
+    filtered_rows = [
+        row for row in all_rows if matches_search(search, row["input_a_name"], row["input_b_name"])
+    ]
+    total = len(filtered_rows)
+    rows = filtered_rows[safe_offset:safe_offset + safe_limit]
 
     return {
-        "items": [dict(row) for row in rows],
+        "items": rows,
         "total": total,
         "limit": safe_limit,
         "offset": safe_offset,
@@ -756,17 +779,8 @@ def list_unrelated(
     sort: str = Query(default="created_desc"),
 ) -> dict[str, Any]:
     safe_limit, safe_offset = get_pagination(limit, offset)
-    search = normalize_name(q).lower()
-    like_term = f"%{search}%"
+    search = normalize_search_text(q)
     order_clause = resolve_unrelated_sort(sort)
-
-    count_query = """
-        SELECT COUNT(*) AS c
-        FROM unrelated_pairs u
-        JOIN items a ON a.id = u.input_a_id
-        JOIN items b ON b.id = u.input_b_id
-        WHERE (? = '' OR LOWER(a.name) LIKE ? OR LOWER(b.name) LIKE ?)
-    """
 
     rows_query = f"""
         SELECT
@@ -780,19 +794,20 @@ def list_unrelated(
         FROM unrelated_pairs u
         JOIN items a ON a.id = u.input_a_id
         JOIN items b ON b.id = u.input_b_id
-        WHERE (? = '' OR LOWER(a.name) LIKE ? OR LOWER(b.name) LIKE ?)
         ORDER BY {order_clause}
-        LIMIT ? OFFSET ?
     """
 
     with get_conn() as conn:
-        total = conn.execute(
-            count_query, (search, like_term, like_term)).fetchone()["c"]
-        rows = conn.execute(rows_query, (search, like_term,
-                            like_term, safe_limit, safe_offset)).fetchall()
+        all_rows = [dict(row) for row in conn.execute(rows_query).fetchall()]
+
+    filtered_rows = [
+        row for row in all_rows if matches_search(search, row["input_a_name"], row["input_b_name"])
+    ]
+    total = len(filtered_rows)
+    rows = filtered_rows[safe_offset:safe_offset + safe_limit]
 
     return {
-        "items": [dict(row) for row in rows],
+        "items": rows,
         "total": total,
         "limit": safe_limit,
         "offset": safe_offset,
@@ -851,27 +866,27 @@ def list_admin_items(
     sort: str = Query(default="name_asc"),
 ) -> dict[str, Any]:
     safe_limit, safe_offset = get_pagination(limit, offset)
-    search = normalize_name(q).lower()
-    like_term = f"%{search}%"
+    search = normalize_search_text(q)
     order_clause = resolve_items_sort(sort)
 
     with get_conn() as conn:
-        total = conn.execute(
-            "SELECT COUNT(*) AS c FROM items WHERE (? = '' OR LOWER(name) LIKE ?)",
-            (search, like_term),
-        ).fetchone()["c"]
-        rows = conn.execute(
-            f"""
-            SELECT id, name
-            FROM items
-            WHERE (? = '' OR LOWER(name) LIKE ?)
-            ORDER BY {order_clause}
-            LIMIT ? OFFSET ?
-            """,
-            (search, like_term, safe_limit, safe_offset),
-        ).fetchall()
+        all_rows = [
+            dict(row)
+            for row in conn.execute(
+                f"""
+                SELECT id, name
+                FROM items
+                ORDER BY {order_clause}
+                """
+            ).fetchall()
+        ]
 
-    return {"items": [dict(row) for row in rows], "total": total, "limit": safe_limit, "offset": safe_offset}
+    filtered_rows = [
+        row for row in all_rows if matches_search(search, row["name"])]
+    total = len(filtered_rows)
+    rows = filtered_rows[safe_offset:safe_offset + safe_limit]
+
+    return {"items": rows, "total": total, "limit": safe_limit, "offset": safe_offset}
 
 
 @app.get("/api/admin/item-id")
@@ -905,18 +920,8 @@ def list_admin_recipes(
     sort: str = Query(default="id_asc"),
 ) -> dict[str, Any]:
     safe_limit, safe_offset = get_pagination(limit, offset)
-    search = normalize_name(q).lower()
-    like_term = f"%{search}%"
+    search = normalize_search_text(q)
     order_clause = resolve_recipes_sort(sort)
-
-    count_query = """
-        SELECT COUNT(*) AS c
-        FROM recipes r
-        JOIN items ia ON ia.id = r.input_a_id
-        JOIN items ib ON ib.id = r.input_b_id
-        JOIN items o ON o.id = r.output_item_id
-        WHERE (? = '' OR LOWER(ia.name) LIKE ? OR LOWER(ib.name) LIKE ? OR LOWER(o.name) LIKE ?)
-    """
 
     rows_query = f"""
         SELECT
@@ -932,18 +937,21 @@ def list_admin_recipes(
         JOIN items ia ON ia.id = r.input_a_id
         JOIN items ib ON ib.id = r.input_b_id
         JOIN items o ON o.id = r.output_item_id
-        WHERE (? = '' OR LOWER(ia.name) LIKE ? OR LOWER(ib.name) LIKE ? OR LOWER(o.name) LIKE ?)
         ORDER BY {order_clause}
-        LIMIT ? OFFSET ?
     """
 
     with get_conn() as conn:
-        total = conn.execute(
-            count_query, (search, like_term, like_term, like_term)).fetchone()["c"]
-        rows = conn.execute(rows_query, (search, like_term, like_term,
-                            like_term, safe_limit, safe_offset)).fetchall()
+        all_rows = [dict(row) for row in conn.execute(rows_query).fetchall()]
 
-    return {"items": [dict(row) for row in rows], "total": total, "limit": safe_limit, "offset": safe_offset}
+    filtered_rows = [
+        row
+        for row in all_rows
+        if matches_search(search, row["input_a_name"], row["input_b_name"], row["output_name"])
+    ]
+    total = len(filtered_rows)
+    rows = filtered_rows[safe_offset:safe_offset + safe_limit]
+
+    return {"items": rows, "total": total, "limit": safe_limit, "offset": safe_offset}
 
 
 @app.post("/api/unresolved/{unresolved_id}/resolve")

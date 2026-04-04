@@ -1,6 +1,7 @@
 export function getGameDom() {
     return {
         board: document.getElementById("board"),
+        levelSearch: document.getElementById("levelSearch"),
         levelsEl: document.getElementById("levels"),
         goalLabel: document.getElementById("goalLabel"),
         timerLabel: document.getElementById("timerLabel"),

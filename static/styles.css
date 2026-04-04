@@ -469,6 +469,54 @@ textarea:focus-visible {
     box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
 }
 
+.searchbar-wrap {
+    position: relative;
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.searchbar-wrap>input {
+    margin-bottom: 0;
+}
+
+.searchbar-results {
+    margin-top: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #0b0b0e;
+    overflow: hidden;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+}
+
+.searchbar-result,
+.searchbar-empty {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background: transparent;
+    color: var(--ink-muted);
+    text-align: left;
+    font: inherit;
+}
+
+.searchbar-result:last-child,
+.searchbar-empty:last-child {
+    border-bottom: 0;
+}
+
+button.searchbar-result {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+button.searchbar-result:hover {
+    transform: none;
+    background: rgba(255, 255, 255, 0.06);
+    border-color: transparent;
+    box-shadow: none;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
